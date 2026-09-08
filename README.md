@@ -1,0 +1,1 @@
+# uos.app.smplayer
