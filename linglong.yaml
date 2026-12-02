@@ -1,0 +1,65 @@
+version: "1"
+
+package:
+  id: uos.app.smplayer
+  name: smplayer
+  version: "24.5.0.1"
+  kind: app
+  description: |
+    SMPlayer is a free media player with built-in codecs that can play
+    virtually all video and audio formats. It doesn't need any external
+    codecs. This is a Qt5 front-end for MPlayer and mpv.
+
+command:
+  - /opt/apps/uos.app.smplayer/files/bin/smplayer
+
+base: org.deepin.base/23.1.0
+runtime: org.deepin.runtime.dtk/23.1.0
+
+sources:
+  - kind: archive
+    url: https://share.cicd.getdeepin.org/ziggy-pool/linyaps-apps-packaging-CI/25M8.top500-init.stage-1.sysRepo/smplayer_24.5.0+ds.orig.tar.gz
+    digest: 24cedcca68b1880b54d273c6d03dce1e5dbdd7cc3ecdf26e2ca1c5a10bc505ba
+    name: smplayer
+
+build: |
+  set -e
+  export QT_SELECT=5
+  cd /project/linglong/sources/smplayer/smplayer-24.5.0+ds
+  mkdir -p docs # source ships docs under old-docs/; Makefile tar requires docs/
+
+  # Follow the Debian build: qmake (Qt5) + lrelease, install to $PREFIX
+  make \
+    PREFIX="${PREFIX}" \
+    QMAKE=qmake \
+    LRELEASE=lrelease \
+    QMAKE_OPTS="DEFINES+=NO_DEBUG_ON_CONSOLE DEFINES-=MPLAYER2_SUPPORT"
+
+  make install \
+    PREFIX="${PREFIX}" \
+    QMAKE=qmake \
+    LRELEASE=lrelease \
+    QMAKE_OPTS="DEFINES+=NO_DEBUG_ON_CONSOLE DEFINES-=MPLAYER2_SUPPORT"
+
+  # Rename desktop/appdata to match the linyaps app id for desktop integration
+  mv "${PREFIX}/share/applications/smplayer.desktop" "${PREFIX}/share/applications/uos.app.smplayer.desktop"
+  mv "${PREFIX}/share/applications/smplayer_enqueue.desktop" "${PREFIX}/share/applications/uos.app.smplayer_enqueue.desktop"
+  mv "${PREFIX}/share/metainfo/smplayer.appdata.xml" "${PREFIX}/share/metainfo/uos.app.smplayer.appdata.xml"
+  sed -i 's|<id>info.smplayer.SMPlayer</id>|<id>uos.app.smplayer</id>|' "${PREFIX}/share/metainfo/uos.app.smplayer.appdata.xml"
+
+buildext:
+  apt:
+    build_depends:
+      - git
+      - qtbase5-dev
+      - qtbase5-private-dev
+      - qtdeclarative5-dev
+      - qt5-qmake
+      - qtscript5-dev
+      - qttools5-dev-tools
+      - zlib1g-dev
+    depends:
+      - zlib1g
+      - mpv
+      - libblas3
+      - liblapack3
